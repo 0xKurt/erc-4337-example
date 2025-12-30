@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# Deploy script for AbstractAccount contract to Sepolia
+# Usage: ./deploy
+
+set -e
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+# Check if .env file exists
+if [ ! -f .env ]; then
+    echo "Error: .env file not found!"
+    echo "Please copy .env.example to .env and fill in your values:"
+    echo "  cp .env.example .env"
+    exit 1
+fi
+
+# Load environment variables
+export $(grep -v '^#' .env | xargs)
+
+# Check required environment variables
+if [ -z "$PRIVATE_KEY" ] || [ -z "$OWNER_ADDRESS" ] || [ -z "$RPC_URL" ]; then
+    echo "Error: Missing required environment variables in .env file"
+    echo "Required: PRIVATE_KEY, OWNER_ADDRESS, RPC_URL"
+    exit 1
+fi
+
+# Build the forge script command
+CMD="forge script script/Deploy.s.sol:Deploy --rpc-url $RPC_URL --broadcast"
+
+# Add verification if Etherscan API key is provided
+if [ ! -z "$ETHERSCAN_API_KEY" ]; then
+    CMD="$CMD --verify --etherscan-api-key $ETHERSCAN_API_KEY"
+    echo "Contract verification enabled"
+else
+    echo "Warning: ETHERSCAN_API_KEY not set, skipping contract verification"
+fi
+
+echo "Deploying AbstractAccount to Sepolia..."
+echo "RPC URL: $RPC_URL"
+echo "Owner Address: $OWNER_ADDRESS"
+echo ""
+
+# Run the deployment
+eval $CMD
+
+echo ""
+echo "Deployment complete!"
+
